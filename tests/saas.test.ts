@@ -138,6 +138,21 @@ describe("デモデータの投入の安全装置", () => {
     const { count } = await database.asSystem((db) => db.one<{ count: number }>(sql`select count(*)::int as count from public.employees`));
     expect(count).toBe(3);
   });
+
+  it("公開デモで閲覧者が従業員を追加していても、デモの初期化は止まらない", async () => {
+    const demo = await createPgliteDatabase();
+    try {
+      const data = generateSeedData({ today: todayJst() });
+      const seed = () => demo.asSystem((db) => applySeed(db, data, { localAuthUsers: data.authUsers.map((u) => ({ id: u.id, email: u.email, passwordHash: "x" })) }));
+      await seed();
+      await demo.asSystem((db) => db.execute(sql`insert into public.employees (last_name, first_name, email) values ('閲覧', '者', 'visitor@example.com')`));
+      await seed();
+      const { count } = await demo.asSystem((db) => db.one<{ count: number }>(sql`select count(*)::int as count from public.employees where email = 'visitor@example.com'`));
+      expect(count).toBe(0);
+    } finally {
+      await demo.close();
+    }
+  });
 });
 
 describe("全データの書き出し", () => {
