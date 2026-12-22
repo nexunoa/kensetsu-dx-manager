@@ -172,7 +172,9 @@ http://localhost:3000 を開き、ログイン画面の「デモアカウント�
    ```
 5. `npm run build && npm start`（Vercel 等にデプロイする場合は同じ環境変数を設定）。
 
-本番運用でユーザーを追加する場合は、Supabase Auth でユーザーを作成し、`public.users` に `（auth ユーザーID, 従業員ID）` を登録します。
+お客さまに提供する環境（デモデータなし・会社と最初の管理者だけを登録）は `npm run tenant:init` で作ります。
+従業員のログインは、管理者が「従業員管理」の各従業員の画面から発行できます（仮パスワードを表示）。
+手順・お試し期限・バックアップ・解約時のデータのお渡しは [docs/OPERATIONS.md](docs/OPERATIONS.md) を参照してください。
 
 ### 公開デモとして運用する（Vercel + Supabase）
 
@@ -198,10 +200,11 @@ http://localhost:3000 を開き、ログイン画面の「デモアカウント�
 | `DEMO_DATA_DIR` | — | デモモードのデータ保存先（未指定ならメモリ） |
 | `NEXT_PUBLIC_SUPABASE_URL` | supabase | Supabase の Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | supabase | anon（public）キー |
-| `SUPABASE_SERVICE_ROLE_KEY` | supabase | service_role キー（サーバー専用。写真ストレージと Seed で使用） |
+| `SUPABASE_SERVICE_ROLE_KEY` | supabase | service_role キー（サーバー専用。写真ストレージ・ログインの発行・Seed で使用） |
 | `DATABASE_URL` | supabase | PostgreSQL 接続文字列（Transaction pooler 推奨） |
 | `DEMO_RESET_ENABLED` | — | `true` で公開デモ運用（デモアカウント表示・毎日初期化） |
 | `CRON_SECRET` | 公開デモ | デモデータ初期化エンドポイントの認証キー |
+| `SERVICE_END_DATE` | — | ご利用期限（お試しの最終日など。`YYYY-MM-DD`）。翌日から画面を止め、管理者の全データ書き出しだけを残す |
 
 ---
 

@@ -13,6 +13,7 @@ import { CONSTRUCTION_TYPE_LABELS } from "@/lib/constants";
 import { todayJst } from "@/lib/date";
 import { formatDate, formatMonth, formatPercent } from "@/lib/format";
 import { calcProfitRate } from "@/lib/money";
+import { isDemoMode, isPublicDemo } from "@/server/env";
 import { withUser } from "@/server/auth/session";
 import { getMonthlyFinance, getProjectMargins, getRevenueByRep, getRevenueByType } from "@/server/queries/dashboard";
 
@@ -60,15 +61,19 @@ export default async function ReportsPage() {
   };
   const typeTotal = byType.reduce((s, t) => s + t.revenue, 0);
 
+  const showImpact = isDemoMode || isPublicDemo;
+
   return (
     <>
       <PageHeader
         title="レポート"
         description={`${formatMonth(monthly[0].month)}〜${formatMonth(monthly[monthly.length - 1].month)} の実績（完工基準）。CSV でダウンロードして Excel でも利用できます。`}
         actions={
-          <Button asChild variant="outline" size="lg">
-            <Link href="#impact">導入効果を見る</Link>
-          </Button>
+          showImpact ? (
+            <Button asChild variant="outline" size="lg">
+              <Link href="#impact">導入効果を見る</Link>
+            </Button>
+          ) : null
         }
       />
 
@@ -195,15 +200,18 @@ export default async function ReportsPage() {
           </div>
         </Section>
 
-        <Card id="impact" className="scroll-mt-24">
-          <CardHeader>
-            <CardTitle className="text-base">導入効果（Before / After）</CardTitle>
-            <CardDescription>集計・転記にかかっていた事務作業時間の比較</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ImpactSimulation />
-          </CardContent>
-        </Card>
+        {/* 導入効果はデモ企業を想定した試算のため、デモ環境でだけ表示する */}
+        {showImpact ? (
+          <Card id="impact" className="scroll-mt-24">
+            <CardHeader>
+              <CardTitle className="text-base">導入効果（Before / After）</CardTitle>
+              <CardDescription>集計・転記にかかっていた事務作業時間の比較</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ImpactSimulation />
+            </CardContent>
+          </Card>
+        ) : null}
       </div>
     </>
   );

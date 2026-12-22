@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { DEMO_PASSWORD } from "@/lib/constants";
 
 import type { Database } from "../db/db";
-import { applySeed } from "./apply";
+import { applySeed, assertOnlyDemoData } from "./apply";
 import { generateSeedData, type SeedDataset } from "./generate";
 
 type AdminApi = ReturnType<typeof createClient>["auth"]["admin"];
@@ -37,6 +37,8 @@ export async function seedSupabaseDemo(options: {
   today: string;
 }): Promise<SeedDataset> {
   const data = generateSeedData({ today: options.today });
+  // 本番データの入った DB なら、デモアカウントを作る前に止める
+  await options.database.asSystem((db) => assertOnlyDemoData(db, data));
   const supabase = createClient(options.supabaseUrl, options.serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });

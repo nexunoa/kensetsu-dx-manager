@@ -36,6 +36,31 @@ export const SEEDED_TABLES = [
   "public.settings",
 ] as const;
 
+export class RealDataExistsError extends Error {
+  constructor(count: number) {
+    super(
+      `デモ用ではない従業員が ${count} 人登録されています。お客さまのデータを消さないよう、デモデータの投入を中止しました。` +
+        "（接続先のデータベースが正しいか確認してください）",
+    );
+    this.name = "RealDataExistsError";
+  }
+}
+
+/**
+ * デモ用以外の従業員（= お客さまの本番データ）が入っている DB では Seed を実行しない。
+ * 公開デモの毎日の初期化や db:seed を、誤って本番の DB に向けたときの安全装置。
+ */
+export async function assertOnlyDemoData(db: Db, data: SeedDataset): Promise<void> {
+  const exists = await db.maybeOne<{ ok: boolean }>(sql`select to_regclass('public.employees') is not null as ok`);
+  if (!exists?.ok) return;
+  const demoEmails = data.employees.map((e) => String(e.email).toLowerCase());
+  const row = await db.one<{ count: number }>(sql`
+    select count(*)::int as count from public.employees
+    where lower(email) not in (${sql.join(demoEmails.map((e) => sql`${e}`))})
+  `);
+  if (row.count > 0) throw new RealDataExistsError(row.count);
+}
+
 export interface ApplySeedOptions {
   /** auth.users を直接作成する（デモモード用）。Supabase では Admin API で作成するため null */
   localAuthUsers: Array<{ id: string; email: string; passwordHash: string }> | null;
@@ -46,6 +71,7 @@ export interface ApplySeedOptions {
  * システム権限（RLS バイパス）のトランザクション内で実行すること。
  */
 export async function applySeed(db: Db, data: SeedDataset, options: ApplySeedOptions): Promise<void> {
+  await assertOnlyDemoData(db, data);
   await db.execute(sql`truncate table ${sql.raw(SEEDED_TABLES.join(", "))} cascade`);
 
   if (options.localAuthUsers) {
