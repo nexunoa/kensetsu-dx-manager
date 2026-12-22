@@ -45,3 +45,18 @@ export function getSupabaseEnv(): SupabaseEnv {
   };
   return cachedSupabaseEnv;
 }
+
+/**
+ * ご利用期限（お試し期間の最終日や、解約日）。日本時間の YYYY-MM-DD。未設定なら期限なし。
+ * 期限の翌日からは画面を使えなくし、管理者だけが全データの書き出しをできる。
+ */
+const rawServiceEndDate = process.env.SERVICE_END_DATE?.trim() || null;
+if (rawServiceEndDate && !/^\d{4}-\d{2}-\d{2}$/.test(rawServiceEndDate)) {
+  throw new Error("SERVICE_END_DATE は YYYY-MM-DD 形式で指定してください（例: 2027-01-31）");
+}
+export const serviceEndDate: string | null = rawServiceEndDate;
+
+/** today（日本時間の YYYY-MM-DD）時点で、ご利用期限を過ぎているか */
+export function isServiceExpired(today: string, endDate: string | null = serviceEndDate): boolean {
+  return endDate !== null && today > endDate;
+}

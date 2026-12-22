@@ -4,10 +4,11 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
+import { todayJst } from "@/lib/date";
 import type { AppRole } from "@/types/domain";
 
 import { getDatabase, sql, type Db } from "../db";
-import { appMode } from "../env";
+import { appMode, isServiceExpired } from "../env";
 import { DEMO_SESSION_COOKIE, verifySessionToken } from "./demo-session";
 import { createSupabaseServerClient } from "./supabase";
 
@@ -59,10 +60,11 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   return { ...profile, authUserId, name: `${profile.lastName} ${profile.firstName}` };
 });
 
-/** 未ログインならログイン画面へリダイレクト */
+/** 未ログインならログイン画面へ、ご利用期限を過ぎていれば期限切れの画面へリダイレクト */
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (isServiceExpired(todayJst())) redirect("/expired");
   return user;
 }
 

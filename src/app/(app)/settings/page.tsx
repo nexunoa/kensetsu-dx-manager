@@ -1,4 +1,4 @@
-import { DatabaseIcon, RotateCcwIcon, ShieldCheckIcon } from "lucide-react";
+import { DatabaseIcon, DownloadIcon, RotateCcwIcon, ShieldCheckIcon } from "lucide-react";
 import type { Metadata } from "next";
 
 import { ConfirmActionButton } from "@/components/common/confirm-action-button";
@@ -9,7 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ROLE_LABELS } from "@/lib/constants";
 import { resetDemoDataAction } from "@/server/actions/settings";
 import { withUser } from "@/server/auth/session";
-import { isDemoMode, isPublicDemo } from "@/server/env";
+import { formatDate } from "@/lib/format";
+import { isDemoMode, isPublicDemo, serviceEndDate } from "@/server/env";
 import { getSettings, listDepartments } from "@/server/queries/common";
 
 export const metadata: Metadata = { title: "設定" };
@@ -108,6 +109,12 @@ export default async function SettingsPage() {
                 <dt className="text-muted-foreground">タイムゾーン</dt>
                 <dd className="font-medium">日本時間（Asia/Tokyo）</dd>
               </div>
+              {serviceEndDate ? (
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted-foreground">ご利用期限</dt>
+                  <dd className="num font-medium">{formatDate(serviceEndDate)} まで</dd>
+                </div>
+              ) : null}
             </dl>
             {isDemoMode || isPublicDemo ? (
               <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-amber-900">
@@ -133,6 +140,28 @@ export default async function SettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <DownloadIcon className="size-4" aria-hidden />
+            全データの書き出し
+          </CardTitle>
+          <CardDescription>
+            登録したすべてのデータ（従業員・顧客・案件・日報・勤怠・原価など）を、表ごとの CSV にして ZIP でまとめてダウンロードします。
+            Excel でそのまま開けます。控えの保存や、ほかのシステムへの移行にお使いください。
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <Button asChild variant="outline">
+            <a href="/api/export" download>
+              <DownloadIcon aria-hidden />
+              全データを書き出す（ZIP）
+            </a>
+          </Button>
+          <p className="text-xs text-muted-foreground">現場写真の画像ファイルは含まれません（写真の一覧は含まれます）。</p>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { LoginAccountPanel } from "@/components/account/login-account-panel";
 import { AttendanceTotalsCards } from "@/components/attendance/attendance-records";
 import { EmploymentStatusBadge, ProjectStatusBadge, RoleBadge } from "@/components/common/badges";
 import { Yen } from "@/components/common/money";
@@ -119,7 +120,13 @@ export default async function EmployeeDetailPage(props: PageProps<"/employees/[i
                   <Row label="時間原価">
                     <Yen value={employee.hourlyCost} className="font-semibold" /> / 時間
                   </Row>
-                  <Row label="ログイン">{employee.hasLogin ? "アカウントあり" : "未発行"}</Row>
+                  <Row label="ログイン">
+                    <LoginAccountPanel
+                      employeeId={employee.id}
+                      hasLogin={employee.hasLogin}
+                      retired={employee.employmentStatus === "retired"}
+                    />
+                  </Row>
                 </>
               ) : null}
             </dl>

@@ -63,7 +63,7 @@ export interface ManagementDashboardData {
   alerts: AlertItem[];
 }
 
-export function ManagementDashboard({ data }: { data: ManagementDashboardData }) {
+export function ManagementDashboard({ data, showImpact = false }: { data: ManagementDashboardData; showImpact?: boolean }) {
   const { kpi, monthly, byType, byRep, margins, alerts, today } = data;
   const yearRevenue = monthly.reduce((s, m) => s + m.revenue, 0);
   const yearCost = monthly.reduce((s, m) => s + m.cost, 0);
@@ -152,9 +152,12 @@ export function ManagementDashboard({ data }: { data: ManagementDashboardData })
         </ChartCard>
       </div>
 
-      <ChartCard title="導入効果（シミュレーション）" description={`${monthLabel}時点 ・ 集計・転記作業の削減時間`}>
-        <ImpactSimulation variant="compact" />
-      </ChartCard>
+      {/* 導入効果はデモ企業を想定した試算のため、デモ環境でだけ表示する */}
+      {showImpact ? (
+        <ChartCard title="導入効果（シミュレーション）" description={`${monthLabel}時点 ・ 集計・転記作業の削減時間`}>
+          <ImpactSimulation variant="compact" />
+        </ChartCard>
+      ) : null}
     </div>
   );
 }

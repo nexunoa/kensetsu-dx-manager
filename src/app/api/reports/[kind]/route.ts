@@ -1,23 +1,12 @@
 import { NextResponse } from "next/server";
 
+import { toCsv } from "@/lib/csv";
 import { CONSTRUCTION_TYPE_LABELS, PROJECT_STATUS_LABELS } from "@/lib/constants";
 import { todayJst } from "@/lib/date";
 import { calcProfitRate } from "@/lib/money";
 import { getCurrentUser } from "@/server/auth/session";
 import { getDatabase, sql } from "@/server/db";
 import { getMonthlyFinance } from "@/server/queries/dashboard";
-
-function csvCell(value: unknown): string {
-  const text = value === null || value === undefined ? "" : String(value);
-  // CSV インジェクション対策（= + - @ で始まるセルを無害化）
-  const safe = /^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text) ? `'${text}` : text;
-  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-function toCsv(rows: unknown[][]): string {
-  // Excel で文字化けしないよう UTF-8 BOM を付与
-  return "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
-}
 
 /** レポートの CSV ダウンロード（管理者のみ） */
 export async function GET(_request: Request, context: RouteContext<"/api/reports/[kind]">) {

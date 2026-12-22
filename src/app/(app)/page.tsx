@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { todayJst, toJstTimeString } from "@/lib/date";
 import { formatDateWithWeekday } from "@/lib/format";
 import { withUser } from "@/server/auth/session";
+import { isDemoMode, isPublicDemo } from "@/server/env";
 import { getClockStatus } from "@/server/queries/attendance";
 import { getSettings, listProjectOptions } from "@/server/queries/common";
 import {
@@ -84,7 +85,7 @@ export default async function DashboardPage() {
           </Button>
         }
       />
-      <ManagementDashboard data={result.data} />
+      <ManagementDashboard data={result.data} showImpact={isDemoMode || isPublicDemo} />
     </>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOutIcon, MenuIcon } from "lucide-react";
+import { KeyRoundIcon, LogOutIcon, MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -99,6 +99,12 @@ function UserMenu({ user }: { user: ShellUser }) {
           </p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/account">
+            <KeyRoundIcon aria-hidden />
+            パスワード変更
+          </Link>
+        </DropdownMenuItem>
         <form action={logoutAction}>
           <DropdownMenuItem asChild>
             <button type="submit" className="w-full">
@@ -240,6 +246,14 @@ export function AppShell({ user, companyName, badge, children }: AppShellProps) 
                 <p className="truncate text-xs text-muted-foreground">{ROLE_LABELS[user.role]}</p>
               </div>
             </div>
+            <Link
+              href="/account"
+              onClick={() => setMenuOpen(false)}
+              className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <KeyRoundIcon className="size-[18px]" aria-hidden />
+              パスワード変更
+            </Link>
             <form action={logoutAction}>
               <button
                 type="submit"

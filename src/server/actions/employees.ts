@@ -6,8 +6,9 @@ import { redirect } from "next/navigation";
 import { formDataToObject, validationFailed, type ActionResult } from "@/lib/validation/common";
 import { employeeSchema } from "@/lib/validation/master";
 
+import { findAuthUserId, getLoginBackend, isProtectedDemoAccount } from "../accounts";
 import { withUser } from "../auth/session";
-import { NotFoundError, sql } from "../db";
+import { getDatabase, NotFoundError, sql } from "../db";
 import { setFlash, toActionError } from "./helpers";
 
 export async function createEmployeeAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
@@ -46,11 +47,16 @@ export async function updateEmployeeAction(employeeId: string, _prev: ActionResu
   const v = parsed.data;
 
   try {
-    await withUser(
+    const previousEmail = await withUser(
       async (db, user) => {
         // 自分自身の権限を外す・退職にすると誰も管理できなくなるのを防ぐ
         if (employeeId === user.employeeId && (v.role !== "admin" || v.employmentStatus !== "active")) {
           throw Object.assign(new Error("self"), { code: "SELF_DEMOTION" });
+        }
+        const before = await db.maybeOne<{ email: string }>(sql`select email from public.employees where id = ${employeeId}`);
+        if (!before) throw new NotFoundError();
+        if (isProtectedDemoAccount(before.email) && before.email.toLowerCase() !== v.email.toLowerCase()) {
+          throw Object.assign(new Error("demo"), { code: "DEMO_ACCOUNT" });
         }
         const updated = await db.execute(sql`
           update public.employees set
@@ -64,12 +70,21 @@ export async function updateEmployeeAction(employeeId: string, _prev: ActionResu
           insert into public.employee_cost_rates (employee_id, hourly_cost) values (${employeeId}, ${v.hourlyCost})
           on conflict (employee_id) do update set hourly_cost = excluded.hourly_cost
         `);
+        return before.email;
       },
       { roles: ["admin"] },
     );
+    // ログイン発行済みなら、ログインに使うメールアドレスも合わせて変える
+    if (previousEmail.toLowerCase() !== v.email.toLowerCase()) {
+      const authUserId = await findAuthUserId(await getDatabase(), employeeId);
+      if (authUserId) await (await getLoginBackend()).setEmail(authUserId, v.email);
+    }
   } catch (error) {
     if ((error as { code?: string }).code === "SELF_DEMOTION") {
       return { ok: false, message: "自分自身の権限変更・退職処理はできません。別の管理者に依頼してください。" };
+    }
+    if ((error as { code?: string }).code === "DEMO_ACCOUNT") {
+      return { ok: false, message: "デモアカウントのメールアドレスは変更できません（ほかの方がログインできなくなるため）" };
     }
     return toActionError(error);
   }
